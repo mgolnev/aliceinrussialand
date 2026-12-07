@@ -319,6 +319,7 @@ function renderImageFill(
   eagerCount: number,
   onImageClick: ((i: number) => void) | undefined,
   slotSizes: string,
+  naturalSize = false,
 ) {
   const eager = globalIndex < eagerCount;
   const inner = image.src ? (
@@ -331,15 +332,17 @@ function renderImageFill(
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : "auto"}
       decoding="async"
-      className="absolute inset-0 h-full w-full object-cover"
+      width={image.width ?? undefined}
+      height={image.height ?? undefined}
+      className={naturalSize ? "block h-auto w-full" : "absolute inset-0 h-full w-full object-cover"}
     />
   ) : (
     <div className="absolute inset-0 min-h-[80px] bg-stone-200" />
   );
 
-  /** Ячейка grid задаёт высоту (ряд с aspect-ratio); внутри — absolute cover. */
+  /** Одиночное изображение задаёт высоту само; в коллаже высоту задаёт grid. */
   const shell =
-    "relative block h-full min-h-0 w-full min-w-0 overflow-hidden bg-stone-100";
+    `relative block ${naturalSize ? "h-auto" : "h-full"} min-h-0 w-full min-w-0 overflow-hidden bg-stone-100`;
 
   if (clickable && onImageClick) {
     return (
@@ -417,7 +420,8 @@ export function MediaGrid({
     body = (
       <div className="flex w-full min-w-0 flex-col gap-px bg-stone-200/90">
         {layout.rows.map((row, ri) => {
-          const aspect = aspectForRow(row.indices, images, {
+          const naturalSize = row.indices.length === 1 && !!images[row.indices[0]].src;
+          const aspect = naturalSize ? "" : aspectForRow(row.indices, images, {
             rowIndex: ri,
             seed: layoutSeed,
           });
@@ -447,6 +451,7 @@ export function MediaGrid({
                     eagerCount,
                     onImageClick,
                     slotSizesFromWidthFraction(row.flex[col]! / flexSum),
+                    naturalSize,
                   )}
                 </div>
               ))}
